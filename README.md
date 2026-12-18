@@ -1,6 +1,6 @@
 # E7.5-preview
 
-Retrained bird-detection weights for the Nikon Z8 (EXPEED 7, job 744). 中文说明见下方。
+Retrained bird-detection weights for the Nikon Z8 (EXPEED 7). 中文说明见下方。
 
 ## About
 
@@ -63,7 +63,7 @@ For commercial licensing, contact the author through [Issues](https://github.com
 
 # E7.5-preview（中文）
 
-尼康 Z8（EXPEED 7，744 号任务）鸟类识别模型的重训练权重。
+尼康 Z8（EXPEED 7）鸟类识别模型的重训练权重。
 
 ## 简介
 
