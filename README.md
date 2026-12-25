@@ -1,123 +1,151 @@
-# E7.5-preview
+# Cracked Bird Upgrade
 
-Retrained bird-detection weights for the Nikon Z8 (EXPEED 7). 中文说明见下方。
+Bird autofocus for the Nikon Z8: a finder and an examiner that work together, bird recognition in single-point AF, and RAW pre-release capture. [中文说明](#中文说明)
 
-## About
+## What it does
 
-E7.5-preview keeps the network of the original E7 model unchanged: the same layers, the same parameter count and a body of the same 1,543,726 bytes, so the camera does the same work per frame. Starting from the original weights, the trunk and both detection branches (one finds the bird, the other its head and eye) were trained together; only the input stem stays frozen and bit-identical to the original.
+| | |
+| :--- | :--- |
+| **Bird AF** | The finder looks for birds in the whole picture on the main path. The examiner takes a closer look at each find on the second accelerator and gives body, head and eyes. |
+| **Single-point AF** | With the subject set to Birds, the camera also recognizes the bird at the single point and moves to its eye, as in the wide areas. |
+| **RAW pre-release capture** | C15, C30, C60 and C120 record the frames from before the full press as RAW, RAW + JPEG or JPEG, as Image quality says. |
+| **One switch** | The first row of the setup menu: `Enable Bird AF Boost (beta)`. On hands all three to the upgrade; Off gives the behavior of the stock firmware. |
+| **A button for it** | Custom controls (shooting), f2, offers the switch as the last function of a button, for each bank. |
 
-This is a preview: a better training method has been found, and the next version will be trained and fine-tuned with it.
+The best hit of the finder lies on the bird in 92.7 % of sharp and 88.9 % of out-of-focus pictures; the network of the camera reaches 72.8 % and 56.9 % ([source](https://github.com/YCX81/expeed7-models)).
 
-## Results
-
-E7.5-preview against the original E7, on test photos that no model trained on:
-
-| Area | Benchmark | E7.5-preview | E7 |
-| :--- | :--- | ---: | ---: |
-| Overall | Overall score | **72.3** | 59.4 |
-| Detection | Small birds | **90.1** | 80.9 |
-| | Difficult field photos | **61.3** | 38.7 |
-| | Unseen photographers | **87.0** | 70.3 |
-| | Forest detection AP | **67.4** | 7.7 |
-| Eye AF | Eye localization | **80.6** | 54.2 |
-| | Dark-eye localization | **68.6** | 30.2 |
-| Robustness | Foreground occlusion | **67.4** | 43.6 |
-| | False eyes ↓ | **0.0** | 12.9 |
-| | False triggers on empty scenes ↓ | **8.9** | 29.8 |
-
-Percentages, except Forest detection AP (AP × 100). Lower is better where marked ↓. Every difference is significant at the 5 % level in a paired test.
-
-Each photo is scaled to 384×256 as in the camera, the network runs in the accelerator's own half-precision arithmetic, and the original decoder reads its output; the lock is chosen by an offline selector that follows the firmware's rules. Test and training photos are kept apart by source ID, by pixels and by whole picture.
-
-## Training
-
-- **Photos:** 51,573, among them NABirds 27,709, OpenImages 11,207, bird-free scenes 4,491, CUB 3,527, FBD-SV-2024 1,400, reboxed iNaturalist and Wikimedia birds 1,289, OpenImages at 384×256 1,254, Wikimedia Commons silhouettes 355, forest-bird-af 336 and Z8 photos of dense reeds 5.
-- **Labels:** human labels first; where they are missing, at least two external models must agree, among them GroundingDINO, Qwen2.5-VL, VLPart and eye-pose models.
-- **Method:** supervised learning on those labels for over 40 million training views. No output of E7 serves as a target.
-
-## Files
+## What is here
 
 | File | SHA-256 |
 | :--- | :--- |
-| `PCNNP744_E75_PREVIEW.BIN` | `7b7e8886e41bdfbd3aa8117e5f66eab56bb922806d5cd2cef5884a1bcb5bc820` |
+| `FWEXT/BIRDFIND.BIN`, the finder | `cd2a44c3965b6a6f5eca720b28194cf28fa92a8b2339193443a6a7964de100de` |
+| `FWEXT/BIRDEXAM.BIN`, the examiner | `52ee1a036913483bfb2e076f8e11887a65ef9761c4cc5e7d7e791c8972e6b23f` |
 
-The file is a 64-byte Z8M1 header followed by the job 744 body (SHA-256 `ca275b0054df6625b9da3e3abef39f246bc30559c67cf61d73837146a903eda5`). A firmware packing tool that accepts Z8M1 model files replaces the body of job 744 with it and leaves everything else in place.
+The firmware is not part of this repository. The two networks belong together and need firmware that has the bird module, such as a build of [z8-extended](https://github.com/YCX81/z8-extended) with `bird-af`. Single-point AF, RAW pre-release capture and the button come with the Cracked Bird Upgrade firmware.
 
-## Statement
+[`e7.5-preview/`](e7.5-preview/) keeps the earlier single network and its description.
 
-- This project is independent. It is not affiliated with, sponsored or endorsed by Nikon; Nikon and Z8 name the camera it works with.
-- Commercial use is not permitted: selling the model, distributing it for a fee, bundling it in paid firmware packages, products or services, or offering paid packing or flashing with it all need the author's written permission.
-- Installing modified firmware is at your own risk. The model comes without warranty of any kind.
+## Setting up
+
+1. Copy the folder `FWEXT` with both files to the root of a memory card, and leave the card in the camera.
+2. Set the subject to **Birds**. The switch starts as On.
+3. Pick any of these AF areas: single point, wide S, L, C1 or C2, auto, 3D or subject tracking. Dynamic areas work as in the stock firmware.
+
+### Single-point AF
+
+Put the point on the bird. The frame goes to the eye, the head or the body, whichever the networks see. Without a bird at the point the camera focuses on the point itself.
+
+### RAW pre-release capture
+
+1. Choose C15, C30, C60 or C120, and the time before the release in *Pre-release capture options*.
+2. Choose RAW or RAW + JPEG in *Image quality*, and HE or HE★ in *RAW recording*. Lossless is recorded as HE★.
+3. Half-press fills the buffer, the full press keeps it. Let the card finish before you take it out.
+
+| Mode | RAW |
+| :--- | :--- |
+| C15, C30 | FX 8256 × 5504, or DX 5392 × 3592 |
+| C60 | DX 5392 × 3592 |
+| C120 | FX angle of view, 4128 × 2752 |
+
+RAW pre-release capture needs no file on the card.
+
+### Turning it off
+
+Use the switch, its button, or an empty file `SAFE.FLAG` in the root of the card. A setting of the switch counts from the end of the burst that is running.
+
+## Limits
+
+- The camera's buffer sets the length of a RAW burst; HE lasts longest.
+- C120 RAW opens in NX Studio. Adobe DNG Converter 18.1.1 did not convert it.
+- When a NEF cannot be written, the rest of that series is saved as JPEG.
+- Resetting all camera settings turns the switch on and clears its button.
+- The upgrade has been checked by building it and by reading its machine code. It has not yet been proven on a camera.
+
+## Credits
+
+- Bird module, networks and this upgrade: [Hayes](https://github.com/NNIIYYYX), on the base of [z8-extended](https://github.com/YCX81/z8-extended) by YCX81.
+- RAW pre-release capture: adapted from [NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.2 by Xinmiao Zhao and contributors, GPL-3.0-only, changed on 2026-12-25.
+- Single-point AF: after [z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection) by South-Bridge, GPL-3.0, written anew on 2026-12-25.
 
 ## License
 
-E7.5-preview is licensed under [CC BY-NC-SA 4.0](LICENSE): no commercial use, and every derivative carries the same license. The input stem keeps the original weights; the original firmware is not part of this repository.
+The networks are licensed under [CC BY-NC-SA 4.0](LICENSE): no commercial use, and derivatives carry the same license. Keep [NOTICE](NOTICE).
 
-Redistributions and derivatives keep [NOTICE](NOTICE) and credit the work as:
-
-> Based on E7.5-preview by Hayes (https://github.com/NNIIYYYX/e7.5-preview). Changes: …
-
-For commercial licensing, contact the author through [Issues](https://github.com/NNIIYYYX/e7.5-preview/issues).
+This project is independent of Nikon. Installing modified firmware is at your own risk; the files come without warranty of any kind.
 
 ---
 
-# E7.5-preview（中文）
+# 中文说明
 
-尼康 Z8（EXPEED 7）鸟类识别模型的重训练权重。
+尼康 Z8 的鸟类对焦升级：两个网络配合找鸟和看清鸟，单点 AF 也能识别鸟，并支持 RAW 预拍摄。
 
-## 简介
+## 功能
 
-E7.5-preview 沿用原厂 E7 模型的网络结构：层、参数量和 1,543,726 字节的权重体都与原厂一致，相机每帧的计算量不变。训练以原厂权重为起点，对主干网络和两个检测分支（一个负责找鸟，一个负责鸟头和鸟眼）做了联合训练，只有最前端的 stem 层保持冻结，与原厂逐位相同。
+| | |
+| :--- | :--- |
+| **鸟类对焦** | 找鸟网络在主路上搜索整个画面；检查网络在副加速器上逐个细看，给出鸟身、鸟头和鸟眼。 |
+| **单点 AF 识别** | 对象设为鸟时，单点 AF 也会识别对焦点上的鸟并对到眼睛，和宽区域一样。 |
+| **RAW 预拍摄** | C15、C30、C60、C120 按"画质"设置，把全按快门之前的画面保存为 RAW、RAW + JPEG 或 JPEG。 |
+| **一个开关** | 设定菜单第一行："开启鸟类对焦增强（beta）"。打开时由本升级接管以上三项，关闭时使用相机原有功能。 |
+| **快捷键** | 自定义控制（拍摄）f2 的功能列表最后一项就是这个开关，每个设定库可以分别绑定。 |
 
-这是一个预览版：训练过程中找到了更好的训练方法，接下来会用新方法重新训练和微调。
+找鸟网络的最高分结果落在鸟身上的比例：清晰画面 92.7%，失焦画面 88.9%；相机自带网络分别为 72.8% 和 56.9%（[数据来源](https://github.com/YCX81/expeed7-models)）。
 
-## 测试结果
-
-E7.5-preview 对比原厂 E7，测试图片均未参与任何模型的训练：
-
-| 维度 | 评测项 | E7.5-preview | E7 |
-| :--- | :--- | ---: | ---: |
-| 综合 | 综合评分 | **72.3** | 59.4 |
-| 检测 | 小目标检测 | **90.1** | 80.9 |
-| | 实拍难例 | **61.3** | 38.7 |
-| | 域外泛化 | **87.0** | 70.3 |
-| | 林地检测 AP | **67.4** | 7.7 |
-| 眼部对焦 | 眼部定位 | **80.6** | 54.2 |
-| | 暗眼定位 | **68.6** | 30.2 |
-| 鲁棒性 | 前景遮挡 | **67.4** | 43.6 |
-| | 伪眼误检 ↓ | **0.0** | 12.9 |
-| | 空场景误触发 ↓ | **8.9** | 29.8 |
-
-除林地检测 AP（AP × 100）外均为百分比，标 ↓ 的项越低越好。每一项差异在配对检验中均达到 5% 显著水平。
-
-每张图片和相机一样先缩放到 384×256，网络按芯片自身的半精度运算规则计算，输出由原厂解码方式读取；最终锁定哪个目标，由一个遵循固件规则的离线选择器决定。测试图片与训练图片按来源 ID、像素和整图三种方式隔离。
-
-## 训练
-
-- **照片：** 共 51,573 张，其中 NABirds 27,709、OpenImages 11,207、无鸟场景 4,491、CUB 3,527、FBD-SV-2024 1,400、重新标框的 iNaturalist 与 Wikimedia 鸟图 1,289、384×256 的 OpenImages 1,254、Wikimedia Commons 剪影 355、forest-bird-af 336、Z8 拍摄的密集芦苇 5。
-- **标注：** 以人工标注为主；缺少人工标注时，须有至少两个外部模型意见一致，包括 GroundingDINO、Qwen2.5-VL、VLPart 和眼部关键点模型等。
-- **方法：** 基于上述标注的监督学习，累计超过 4000 万个训练样本。E7 自身的输出没有被用作训练目标。
-
-## 文件
+## 仓库内容
 
 | 文件 | SHA-256 |
 | :--- | :--- |
-| `PCNNP744_E75_PREVIEW.BIN` | `7b7e8886e41bdfbd3aa8117e5f66eab56bb922806d5cd2cef5884a1bcb5bc820` |
+| `FWEXT/BIRDFIND.BIN`，找鸟网络 | `cd2a44c3965b6a6f5eca720b28194cf28fa92a8b2339193443a6a7964de100de` |
+| `FWEXT/BIRDEXAM.BIN`，检查网络 | `52ee1a036913483bfb2e076f8e11887a65ef9761c4cc5e7d7e791c8972e6b23f` |
 
-该文件由 64 字节的 Z8M1 文件头和 744 号任务的权重体组成（权重体 SHA-256 为 `ca275b0054df6625b9da3e3abef39f246bc30559c67cf61d73837146a903eda5`）。支持 Z8M1 模型文件的固件打包工具会用它替换 744 号任务的权重体，其余部分保持不动。
+本仓库不包含固件。两个网络成对使用，需要带鸟类模块的固件，例如启用了 `bird-af` 的 [z8-extended](https://github.com/YCX81/z8-extended)。单点 AF 识别、RAW 预拍摄和快捷键由 Cracked Bird Upgrade 固件提供。
 
-## 声明
+[`e7.5-preview/`](e7.5-preview/) 保留了之前的单网络版本和它的说明。
 
-- 本项目为独立项目，与尼康公司无关，未获得尼康的赞助或认可；文中出现的尼康和 Z8 仅用于说明适配的相机。
-- 禁止商用：出售本模型、收费分发、打包进收费的固件包、产品或服务，或借本模型提供收费的打包、刷机服务，均须事先取得作者的书面许可。
-- 刷写修改后的固件风险自负。本模型不提供任何形式的担保。
+## 使用
+
+1. 把 `FWEXT` 文件夹连同两个文件复制到存储卡根目录，卡留在相机里。
+2. 对象设为**鸟**。开关默认打开。
+3. AF 区域可以选单点、宽区域 S / L / C1 / C2、自动、3D 跟踪或对象跟踪。动态区域沿用相机原有功能。
+
+### 单点 AF
+
+把对焦点放到鸟身上，对焦框会移到网络看到的眼睛、头或身体上。对焦点上没有鸟时，相机对焦在对焦点本身。
+
+### RAW 预拍摄
+
+1. 选择 C15、C30、C60 或 C120，并在"预拍摄选项"里设定快门前的时长。
+2. "画质"选 RAW 或 RAW + JPEG，"RAW 记录"选高效率或高效率★。无损压缩会按高效率★记录。
+3. 半按快门填充缓存，全按保存。等写入结束再取出存储卡。
+
+| 模式 | RAW 尺寸 |
+| :--- | :--- |
+| C15、C30 | FX 8256 × 5504，或 DX 5392 × 3592 |
+| C60 | DX 5392 × 3592 |
+| C120 | FX 视角，4128 × 2752 |
+
+RAW 预拍摄不需要存储卡上的文件。
+
+### 关闭
+
+用菜单开关、绑定的按键，或在存储卡根目录放一个名为 `SAFE.FLAG` 的空文件。连拍途中切换开关，会在这组连拍结束后生效。
+
+## 适用范围
+
+- RAW 连拍的张数由相机缓存决定，高效率格式最长。
+- C120 的 RAW 可以用 NX Studio 打开；Adobe DNG Converter 18.1.1 不能转换。
+- 某张 NEF 写入失败时，同一组连拍后面的画面保存为 JPEG。
+- 重置相机全部设置后，开关回到打开，按键绑定清空。
+- 本升级目前通过了编译和机器码核对，还没有在真机上验证。
+
+## 署名
+
+- 鸟类模块、网络和本升级：[Hayes](https://github.com/NNIIYYYX)，基于 YCX81 的 [z8-extended](https://github.com/YCX81/z8-extended)。
+- RAW 预拍摄：改编自 Xinmiao Zhao 及贡献者的 [NikonFirmwarePatch](https://github.com/XinmiaoZhao/NikonFirmwarePatch) v0.5.2，GPL-3.0-only，2026-12-25 修改。
+- 单点 AF：参照 South-Bridge 的 [z8-single-point-subject-detection](https://github.com/South-Bridge/z8-single-point-subject-detection)，GPL-3.0，2026-12-25 重新编写。
 
 ## 许可
 
-E7.5-preview 采用 [CC BY-NC-SA 4.0](LICENSE) 许可：禁止商用，所有衍生版本须采用相同许可。stem 层保留原厂权重；本仓库不包含原厂固件。
+网络采用 [CC BY-NC-SA 4.0](LICENSE) 许可：禁止商用，衍生版本须采用相同许可，并保留 [NOTICE](NOTICE)。
 
-转载或二次修改请保留 [NOTICE](NOTICE)，并按以下格式署名：
-
-> 基于 Hayes 的 E7.5-preview（https://github.com/NNIIYYYX/e7.5-preview）。修改内容：……
-
-商业授权请通过 [Issues](https://github.com/NNIIYYYX/e7.5-preview/issues) 联系作者。
+本项目与尼康公司无关。刷写修改后的固件风险自负，文件不提供任何形式的担保。
